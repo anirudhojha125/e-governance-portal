@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Governance Portal - Admin Dashboard</title>
+    <link rel="stylesheet" href="../assets/css/admin.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-box">
+            <div class="login-logo">
+                <i class="fas fa-landmark"></i>
+                <h2>Admin Portal</h2>
+                <p>E-Governance Management System</p>
+            </div>
+            <form id="adminLoginForm">
+                <div class="form-group">
+                    <label><i class="fas fa-user"></i> Username</label>
+                    <input type="text" id="adminUsername" required placeholder="Enter username">
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-lock"></i> Password</label>
+                    <input type="password" id="adminPassword" required placeholder="Enter password">
+                </div>
+                <div class="form-group">
+                    <label>Department</label>
+                    <select id="adminDepartment" required>
+                        <option value="">Select Department</option>
+                        <option value="MUNICIPAL">Municipal Corporation</option>
+                        <option value="TRAFFIC">Traffic Police</option>
+                        <option value="CRIME">Crime Branch</option>
+                        <option value="WATER">Water Supply</option>
+                        <option value="ELECTRICITY">Electricity Department</option>
+                        <option value="SANITATION">Sanitation</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-login">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </form>
+            <div class="demo-credentials">
+                <p><strong>Demo Credentials:</strong></p>
+                <p>Username: admin_municipal</p>
+                <p>Password: admin123</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard" class="dashboard" style="display:none;">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fas fa-landmark"></i>
+                <span>Admin Portal</span>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#overview" class="nav-item active" onclick="showSection('overview')">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#complaints" class="nav-item" onclick="showSection('complaints')">
+                    <i class="fas fa-clipboard-list"></i>
+                    <span>Complaints</span>
+                    <span id="pendingBadge" class="badge">0</span>
+                </a>
+                <a href="#map-view" class="nav-item" onclick="showSection('map-view')">
+                    <i class="fas fa-map-marked-alt"></i>
+                    <span>Map View</span>
+                </a>
+                <a href="#alerts" class="nav-item" onclick="showSection('alerts')">
+                    <i class="fas fa-bell"></i>
+                    <span>Send Alerts</span>
+                </a>
+                <a href="#analytics" class="nav-item" onclick="showSection('analytics')">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="#users" class="nav-item" onclick="showSection('users')">
+                    <i class="fas fa-users"></i>
+                    <span>Citizens</span>
+                </a>
+            </nav>
+            
+            <!-- Superadmin Section -->
+            <div class="sidebar-section superadmin-only" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid #334155;">
+                <small style="color:#94a3b8; padding:0 1rem; font-size:0.75rem; text-transform:uppercase;">Superadmin</small>
+                <nav class="sidebar-nav">
+                    <a href="#approvals" class="nav-item" onclick="showSection('approvals')">
+                        <i class="fas fa-user-check"></i>
+                        <span>Admin Approvals</span>
+                        <span id="approvalBadge" class="badge" style="display:none;">0</span>
+                    </a>
+                </nav>
+            </div>
+            <div class="sidebar-footer">
+                <div class="admin-info">
+                    <span id="adminName">Admin</span>
+                    <small id="adminRole">Department</small>
+                </div>
+                <button onclick="adminLogout()" class="btn-logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <h1 id="pageTitle">Dashboard Overview</h1>
+                <div class="header-actions">
+                    <button class="btn-icon" onclick="refreshData()" title="Refresh">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                    <div class="notification-bell">
+                        <i class="fas fa-bell"></i>
+                        <span id="notificationCount" class="notification-badge">0</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Overview Section -->
+            <section id="overview-section" class="content-section">
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span id="statPending" class="stat-number">0</span>
+                            <span class="stat-label">Pending</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon progress">
+                            <i class="fas fa-spinner"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span id="statInProgress" class="stat-number">0</span>
+                            <span class="stat-label">In Progress</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon resolved">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span id="statResolved" class="stat-number">0</span>
+                            <span class="stat-label">Resolved</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon critical">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span id="statCritical" class="stat-number">0</span>
+                            <span class="stat-label">Critical Issues</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="charts-row">
+                    <div class="chart-container">
+                        <h3>Complaints by Category</h3>
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Status Distribution</h3>
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="recent-activity">
+                    <h3>Recent Complaints</h3>
+                    <div id="recentComplaintsList" class="activity-list">
+                        <!-- Dynamically loaded -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Complaints Section -->
+            <section id="complaints-section" class="content-section" style="display:none;">
+                <div class="section-header">
+                    <div class="filters">
+                        <select id="filterStatus" onchange="loadComplaints()">
+                            <option value="">All Status</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="IN_PROGRESS">In Progress</option>
+                            <option value="RESOLVED">Resolved</option>
+                            <option value="REJECTED">Rejected</option>
+                        </select>
+                        <select id="filterCategory" onchange="loadComplaints()">
+                            <option value="">All Categories</option>
+                            <option value="ROAD">Road</option>
+                            <option value="GARBAGE">Garbage</option>
+                            <option value="STREETLIGHT">Streetlight</option>
+                            <option value="WATER">Water</option>
+                            <option value="CRIME">Crime</option>
+                            <option value="ACCIDENT">Accident</option>
+                            <option value="HARASSMENT">Harassment</option>
+                            <option value="SUSPICIOUS">Suspicious</option>
+                        </select>
+                        <input type="text" id="searchComplaints" placeholder="Search complaints..." onkeyup="searchComplaints()">
+                    </div>
+                </div>
+                <div id="complaintsTable" class="complaints-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Location</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="complaintsTableBody">
+                            <!-- Dynamically loaded -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Map View Section -->
+            <section id="map-view-section" class="content-section" style="display:none;">
+                <div class="map-container">
+                    <div class="map-header">
+                        <h3><i class="fas fa-map-marked-alt"></i> Complaint Locations</h3>
+                        <div class="map-legend">
+                            <span class="legend-item"><span class="legend-dot pending"></span> Pending</span>
+                            <span class="legend-item"><span class="legend-dot in-progress"></span> In Progress</span>
+                            <span class="legend-item"><span class="legend-dot resolved"></span> Resolved</span>
+                            <span class="legend-item"><span class="legend-dot rejected"></span> Rejected</span>
+                        </div>
+                    </div>
+                    <div class="map-filters">
+                        <select id="mapFilterCategory" onchange="refreshMap()">
+                            <option value="">All Categories</option>
+                            <option value="ROAD">Road Issues</option>
+                            <option value="CRIME">Crime/Safety</option>
+                            <option value="GARBAGE">Sanitation</option>
+                            <option value="WATER">Water Supply</option>
+                            <option value="ELECTRICITY">Electricity</option>
+                            <option value="STREETLIGHT">Street Lights</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+                        <select id="mapFilterStatus" onchange="refreshMap()">
+                            <option value="">All Status</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="IN_PROGRESS">In Progress</option>
+                            <option value="RESOLVED">Resolved</option>
+                            <option value="REJECTED">Rejected</option>
+                        </select>
+                        <button onclick="resetMapView()" class="btn-reset-map">
+                            <i class="fas fa-compress-arrows-alt"></i> Reset View
+                        </button>
+                    </div>
+                    <div id="adminMap" class="admin-map"></div>
+                    <div class="map-stats">
+                        <span id="mapComplaintCount">0 complaints shown</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Alerts Section -->
+            <section id="alerts-section" class="content-section" style="display:none;">
+                <div class="alerts-form-container">
+                    <h3>Send Public Alert</h3>
+                    <form id="alertForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Alert Title</label>
+                                <input type="text" id="alertTitle" required placeholder="e.g., Water Supply Disruption">
+                            </div>
+                            <div class="form-group">
+                                <label>Category</label>
+                                <select id="alertCategory" required>
+                                    <option value="INFO">Information</option>
+                                    <option value="WARNING">Warning</option>
+                                    <option value="DANGER">Danger</option>
+                                    <option value="SUCCESS">Success</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Message</label>
+                            <textarea id="alertMessage" rows="3" required placeholder="Enter detailed alert message..."></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Area/Affected Region</label>
+                                <input type="text" id="alertArea" placeholder="e.g., Sector 15, Main Market">
+                            </div>
+                            <div class="form-group">
+                                <label>Radius (km)</label>
+                                <input type="number" id="alertRadius" value="5" min="1" max="50">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary">
+                            <i class="fas fa-paper-plane"></i> Send Alert
+                        </button>
+                    </form>
+                </div>
+                <div class="alerts-history">
+                    <h3>Sent Alerts History</h3>
+                    <div id="alertsHistoryList" class="alerts-list">
+                        <!-- Dynamically loaded -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Analytics Section -->
+            <section id="analytics-section" class="content-section" style="display:none;">
+                <div class="analytics-grid">
+                    <div class="analytics-card">
+                        <h3>Resolution Time Analysis</h3>
+                        <canvas id="resolutionChart"></canvas>
+                    </div>
+                    <div class="analytics-card">
+                        <h3>Monthly Complaint Trends</h3>
+                        <canvas id="trendsChart"></canvas>
+                    </div>
+                </div>
+                <div class="analytics-summary">
+                    <div class="summary-card">
+                        <h4>Average Resolution Time</h4>
+                        <span id="avgResolutionTime">-- hours</span>
+                    </div>
+                    <div class="summary-card">
+                        <h4>Resolution Rate</h4>
+                        <span id="resolutionRate">--%</span>
+                    </div>
+                    <div class="summary-card">
+                        <h4>Total Citizens</h4>
+                        <span id="totalCitizens">--</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Users Section -->
+            <section id="users-section" class="content-section" style="display:none;">
+                <div class="users-header">
+                    <input type="text" id="searchUsers" placeholder="Search citizens..." onkeyup="searchUsers()">
+                </div>
+                <div class="users-grid" id="usersGrid">
+                    <!-- Dynamically loaded -->
+                </div>
+            </section>
+
+            <!-- Admin Approvals Section (Superadmin Only) -->
+            <section id="approvals-section" class="content-section" style="display:none;">
+                <div class="approvals-header">
+                    <h3><i class="fas fa-user-check"></i> Pending Admin Verifications</h3>
+                    <p style="color: #64748b; margin-top: 0.5rem;">
+                        Review and verify authority registration requests. Verified admins can access the admin dashboard for their department.
+                    </p>
+                </div>
+                <div class="approvals-list" id="approvalsList">
+                    <!-- Dynamically loaded -->
+                    <div class="empty-state">
+                        <i class="fas fa-check-circle" style="font-size: 3rem; color: #22c55e;"></i>
+                        <p>No pending verifications</p>
+                        <small>All authority registrations have been processed</small>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Complaint Detail Modal -->
+    <div id="complaintModal" class="modal">
+        <div class="modal-content modal-large">
+            <span class="close" onclick="closeComplaintModal()">&times;</span>
+            <div id="complaintDetail">
+                <!-- Dynamically loaded -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="adminToast" class="toast"></div>
+
+    <!-- Loading -->
+    <div id="adminLoading" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="../assets/js/admin.js"></script>
+</body>
+</html>

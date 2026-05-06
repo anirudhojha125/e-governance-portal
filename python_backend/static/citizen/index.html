@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Governance Portal - Citizen Portal</title>
+    <link rel="stylesheet" href="../assets/css/citizen.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-landmark"></i>
+                <span>E-Governance</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#home" class="active">Home</a></li>
+                <li><a href="#report">Report Issue</a></li>
+                <li><a href="#my-complaints">My Complaints</a></li>
+                <li><a href="#alerts">Alerts</a></li>
+                <li id="authLinks">
+                    <a href="#login" class="btn-login">Login</a>
+                    <a href="#register" class="btn-register">Register</a>
+                </li>
+                <li id="userProfile" style="display:none;">
+                    <span id="userName"></span>
+                    <button onclick="logout()" class="btn-logout">Logout</button>
+                </li>
+            </ul>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="hero-content">
+            <h1>Your Voice Matters</h1>
+            <p>Report civic issues, track complaints, and stay informed about your community</p>
+            <div class="hero-stats">
+                <div class="stat">
+                    <span class="stat-number" id="totalComplaints">0</span>
+                    <span class="stat-label">Issues Reported</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number" id="resolvedComplaints">0</span>
+                    <span class="stat-label">Issues Resolved</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number" id="activeUsers">0</span>
+                    <span class="stat-label">Active Citizens</span>
+                </div>
+            </div>
+            <a href="#report" class="btn-primary">
+                <i class="fas fa-plus-circle"></i> Report an Issue
+            </a>
+        </div>
+        <div class="hero-image">
+            <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800" alt="Smart City">
+        </div>
+    </section>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="loginTitle"><i class="fas fa-sign-in-alt"></i> Citizen Login</h2>
+            
+            <!-- Login Type Selector -->
+            <div class="login-type-selector">
+                <button type="button" class="login-type-btn active" data-type="citizen" onclick="switchLoginType('citizen')">
+                    <i class="fas fa-user"></i> Citizen
+                </button>
+                <button type="button" class="login-type-btn" data-type="admin" onclick="switchLoginType('admin')">
+                    <i class="fas fa-user-shield"></i> Admin
+                </button>
+            </div>
+            
+            <form id="loginForm">
+                <!-- Citizen Fields -->
+                <div id="citizenFields">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="loginEmail" placeholder="Enter your email">
+                    </div>
+                </div>
+                
+                <!-- Admin Fields (hidden by default) -->
+                <div id="adminFields" style="display:none;">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="loginUsername" placeholder="Enter admin username">
+                    </div>
+                    <div class="form-group">
+                        <label>Department</label>
+                        <select id="loginDepartment">
+                            <option value="">Select Department</option>
+                            <option value="MUNICIPAL">Municipal Corporation</option>
+                            <option value="TRAFFIC">Traffic Police</option>
+                            <option value="CRIME">Crime Branch</option>
+                            <option value="WATER">Water Supply</option>
+                            <option value="ELECTRICITY">Electricity Department</option>
+                            <option value="SANITATION">Sanitation</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Common Password Field -->
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" required placeholder="Enter your password">
+                </div>
+                
+                <button type="submit" class="btn-submit">Login</button>
+                <p class="form-link" id="citizenLink">
+                    Don't have an account? <a href="#register" onclick="showRegister()">Register here</a>
+                </p>
+                <p class="form-link" id="adminLink" style="display:none;">
+                    <i class="fas fa-user-shield"></i> Need admin access? 
+                    <a href="#" onclick="showAuthorityRegister()">Register as Authority</a> 
+                    <span style="color: #64748b;">(Requires verification)</span>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Authority Registration Modal -->
+    <div id="authorityRegisterModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2><i class="fas fa-user-shield"></i> Authority Registration</h2>
+            <p style="color: #64748b; margin-bottom: 1rem; font-size: 0.9rem;">
+                <i class="fas fa-info-circle"></i> Register as a government authority. 
+                Your account will be verified by the superadmin before you can access the admin dashboard.
+            </p>
+            <form id="authorityRegisterForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Full Name <span style="color: #ef4444;">*</span></label>
+                        <input type="text" id="authRegFullName" required placeholder="Enter your full name">
+                    </div>
+                    <div class="form-group">
+                        <label>Username <span style="color: #ef4444;">*</span></label>
+                        <input type="text" id="authRegUsername" required placeholder="Choose a username" minlength="4">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Email <span style="color: #ef4444;">*</span></label>
+                        <input type="email" id="authRegEmail" required placeholder="Enter official email">
+                    </div>
+                    <div class="form-group">
+                        <label>Department <span style="color: #ef4444;">*</span></label>
+                        <select id="authRegDepartment" required>
+                            <option value="">Select Department</option>
+                            <option value="MUNICIPAL">Municipal Corporation</option>
+                            <option value="TRAFFIC">Traffic Police</option>
+                            <option value="CRIME">Crime Branch</option>
+                            <option value="WATER">Water Supply</option>
+                            <option value="ELECTRICITY">Electricity Department</option>
+                            <option value="SANITATION">Sanitation</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Password <span style="color: #ef4444;">*</span></label>
+                    <input type="password" id="authRegPassword" required minlength="9" 
+                           placeholder="Create secure password" 
+                           title="Must be 9+ chars with uppercase, lowercase & special character"
+                           oninput="checkAuthorityPasswordStrength(this.value)">
+                    <div id="authPasswordStrength" class="password-strength"></div>
+                    <small style="color: #64748b;">
+                        <i class="fas fa-info-circle"></i> Must be 9+ chars with uppercase, lowercase & special character
+                    </small>
+                </div>
+                <div class="form-notice" style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                    <p style="margin: 0; color: #92400e; font-size: 0.9rem;">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        <strong>Important:</strong> After registration, your account will be pending verification. 
+                        You will receive an email once the superadmin verifies your authority credentials. 
+                        This process typically takes 24-48 hours.
+                    </p>
+                </div>
+                <button type="submit" class="btn-submit">
+                    <i class="fas fa-paper-plane"></i> Submit Registration
+                </button>
+                <p class="form-link">
+                    Already registered? <a href="#" onclick="showLogin(); return false;">Login here</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div id="registerModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2><i class="fas fa-user-plus"></i> Citizen Registration</h2>
+            <form id="registerForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="regFullName" required placeholder="Enter full name">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number <small style="color: #64748b;">(10 digits)</small></label>
+                        <input type="tel" id="regPhone" required pattern="\d{10}" maxlength="10" placeholder="Enter 10 digit phone number" title="Phone number must be exactly 10 digits" oninput="validatePhoneInput(this)">
+                        <small id="phoneValidation" style="display: none; margin-top: 4px; font-size: 0.8rem;"></small>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="regEmail" required placeholder="Enter valid email address" title="Please enter a valid email address (e.g., user@example.com)">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="regPassword" required minlength="9" placeholder="Create password" title="Password must be longer than 8 characters, include uppercase, lowercase, and a special character" oninput="checkPasswordStrength(this.value)">
+                    <div id="passwordStrength" class="password-strength"></div>
+                    <small style="color: #64748b; display: block; margin-top: 4px;">
+                        <i class="fas fa-info-circle"></i> Must be 9+ chars with uppercase, lowercase & special character
+                    </small>
+                </div>
+                <div class="form-group">
+                    <label>Address</label>
+                    <textarea id="regAddress" rows="2" placeholder="Enter your address"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>City</label>
+                        <input type="text" id="regCity" placeholder="City">
+                    </div>
+                    <div class="form-group">
+                        <label>Pincode</label>
+                        <input type="text" id="regPincode" placeholder="Pincode">
+                    </div>
+                </div>
+                <button type="submit" class="btn-submit">Register</button>
+                <p class="form-link">Already have an account? <a href="#login" onclick="showLogin()">Login here</a></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Report Issue Section -->
+    <section id="report" class="section report-section">
+        <div class="container">
+            <h2 class="section-title">
+                <i class="fas fa-exclamation-triangle"></i> Report an Issue
+            </h2>
+            <div class="report-container">
+                <form id="complaintForm" class="report-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Issue Title</label>
+                            <input type="text" id="issueTitle" required placeholder="Brief title of the issue">
+                        </div>
+                        <div class="form-group">
+                            <label>Category</label>
+                            <select id="issueCategory" required>
+                                <option value="">Select Category</option>
+                                <option value="ROAD">Road/Pothole</option>
+                                <option value="GARBAGE">Garbage/Waste</option>
+                                <option value="STREETLIGHT">Streetlight</option>
+                                <option value="WATER">Water Supply</option>
+                                <option value="CRIME">Crime/Safety</option>
+                                <option value="ACCIDENT">Accident</option>
+                                <option value="HARASSMENT">Harassment</option>
+                                <option value="SUSPICIOUS">Suspicious Activity</option>
+                                <option value="OTHER">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="issueDescription" rows="4" required placeholder="Describe the issue in detail..."></textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Severity</label>
+                            <select id="issueSeverity" required>
+                                <option value="LOW">Low</option>
+                                <option value="MEDIUM" selected>Medium</option>
+                                <option value="HIGH">High</option>
+                                <option value="CRITICAL">Critical</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Upload Image</label>
+                            <input type="file" id="issueImage" accept="image/*" class="file-input">
+                            <div id="imagePreview" class="image-preview"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group map-container">
+                        <label>
+                            <i class="fas fa-map-marker-alt"></i> Select Location on Map
+                            <button type="button" class="btn-locate" onclick="getCurrentLocation()">
+                                <i class="fas fa-location-arrow"></i> Use My Location
+                            </button>
+                        </label>
+                        <div id="map" class="map"></div>
+                        <input type="hidden" id="latitude" required>
+                        <input type="hidden" id="longitude" required>
+                        <input type="text" id="locationAddress" placeholder="Address will appear here..." readonly>
+                    </div>
+                    
+                    <button type="submit" class="btn-submit btn-large">
+                        <i class="fas fa-paper-plane"></i> Submit Complaint
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- My Complaints Section -->
+    <section id="my-complaints" class="section">
+        <div class="container">
+            <h2 class="section-title">
+                <i class="fas fa-list-alt"></i> My Complaints
+            </h2>
+            <div id="complaintsList" class="complaints-grid">
+                <!-- Complaints will be loaded here dynamically -->
+            </div>
+            <div id="noComplaints" class="no-data" style="display:none;">
+                <i class="fas fa-inbox"></i>
+                <p>No complaints reported yet</p>
+                <a href="#report" class="btn-primary">Report your first issue</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Alerts Section -->
+    <section id="alerts" class="section alerts-section">
+        <div class="container">
+            <h2 class="section-title">
+                <i class="fas fa-bell"></i> Local Alerts
+            </h2>
+            <div id="alertsList" class="alerts-container">
+                <!-- Alerts will be loaded here dynamically -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3><i class="fas fa-landmark"></i> E-Governance Portal</h3>
+                    <p>Empowering citizens to build better communities through technology.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="#home">Home</a></li>
+                        <li><a href="#report">Report Issue</a></li>
+                        <li><a href="#my-complaints">Track Complaints</a></li>
+                        <li><a href="#alerts">Alerts</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Contact</h4>
+                    <p><i class="fas fa-envelope"></i> support@egov.gov.in</p>
+                    <p><i class="fas fa-phone"></i> 1800-XXX-XXXX</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 E-Governance Portal. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Loading Spinner -->
+    <div id="loading" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="../assets/js/citizen.js"></script>
+</body>
+</html>
